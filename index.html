@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VANGUARD // STRIKE — Tactical Browser FPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- 3D Viewport -->
+<div id="viewport">
+  <canvas id="game-canvas"></canvas>
+  <div id="scope-overlay" class="hidden"><div class="scope-ring"></div><div class="scope-h"></div><div class="scope-v"></div></div>
+  <div id="dmg-vignette"></div>
+  <div id="flash-overlay"></div>
+</div>
+
+<!-- LOADING SCREEN -->
+<div id="scr-loading" class="overlay show">
+  <div class="load-box">
+    <div class="brand-logo">VANGUARD <span>// STRIKE</span></div>
+    <div class="load-sub">INITIALISING 3D ENGINE, PBR SKINS &amp; TACTICAL MAPS</div>
+    <div class="load-bar"><div id="load-fill"></div></div>
+    <div id="load-status" class="dim">Loading Three.js WebGL renderer...</div>
+  </div>
+</div>
+
+<!-- FIRST-VISIT USERNAME SETUP -->
+<div id="scr-onboard" class="overlay">
+  <div class="modal-card">
+    <div class="brand-logo sm">WELCOME, OPERATOR</div>
+    <p class="dim">Choose your callsign. Your profile, skins, XP, and stats are stored locally in this browser (no login required). You can export a backup code anytime in Settings.</p>
+    <input id="onboard-name" class="txt-inp" type="text" maxlength="16" placeholder="Enter Callsign..." value="Vanguard01">
+    <button class="vbtn primary" id="btn-onboard-go">ENTER OPERATIONS</button>
+  </div>
+</div>
+
+<!-- MAIN MENU (CS2-Inspired Competitive Shell) -->
+<div id="scr-menu" class="hidden">
+  <header class="top-nav">
+    <div class="nav-brand">VANGUARD <span>// STRIKE</span></div>
+    <nav class="nav-links" id="nav-links">
+      <button class="ntab act" data-page="play">PLAY</button>
+      <button class="ntab" data-page="loadout">LOADOUT</button>
+      <button class="ntab" data-page="inventory">INVENTORY</button>
+      <button class="ntab" data-page="armoury">ARMOURY</button>
+      <button class="ntab" data-page="missions">MISSIONS</button>
+      <button class="ntab" data-page="profile">PROFILE</button>
+      <button class="ntab" data-page="settings">SETTINGS</button>
+    </nav>
+    <div class="nav-right">
+      <div class="cred-pill" title="Earned In-Game Credits">◈ <b id="nav-credits">1000</b> CR</div>
+      <div class="prof-pill" data-page="profile">
+        <span class="lvl-badge" id="nav-lvl">1</span>
+        <div><div id="nav-user">Operator</div><div class="xp-mini"><i id="nav-xp"></i></div></div>
+      </div>
+      <button class="icon-btn" id="btn-fullscreen" title="Toggle Fullscreen">⛶</button>
+    </div>
+  </header>
+  <main id="menu-stage">
+    <div id="menu-content"></div>
+  </main>
+</div>
+
+<!-- 3D SKIN INSPECTOR MODAL -->
+<div id="scr-inspect" class="overlay">
+  <div class="inspect-card">
+    <div class="inspect-head">
+      <div><div id="insp-rarity" class="rar-tag">LEGENDARY</div><h2 id="insp-name">VX-47 Sovereign | Dragonfire</h2></div>
+      <button class="vbtn sm" id="btn-insp-close">✕ CLOSE</button>
+    </div>
+    <div id="insp-canvas-wrap"><canvas id="insp-canvas"></canvas><div class="insp-hint">Drag to rotate • Scroll/Pinch to zoom</div></div>
+    <div class="inspect-foot">
+      <div id="insp-desc" class="dim"></div>
+      <div class="row-gap" id="insp-actions"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CS2-STYLE CASE OPENING ROULETTE MODAL -->
+<div id="scr-case" class="overlay">
+  <div class="case-card">
+    <h2 id="case-title">OPENING VANGUARD CASE...</h2>
+    <div class="roulette-wrap">
+      <div class="roulette-needle"></div>
+      <div id="roulette-strip"></div>
+    </div>
+    <div id="case-result" class="hidden"></div>
+    <button class="vbtn primary hidden" id="btn-case-ok">COLLECT</button>
+  </div>
+</div>
+
+<!-- IN-GAME HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-top">
+    <div class="score-pill blue"><span id="hud-t1-lbl">VANGUARD</span> <b id="hud-t1">0</b></div>
+    <div class="timer-pill">
+      <div id="hud-mode">TEAM DEATHMATCH</div>
+      <div id="hud-clock">05:00</div>
+      <div id="hud-dom" class="hidden"></div>
+    </div>
+    <div class="score-pill red"><b id="hud-t2">0</b> <span id="hud-t2-lbl">PHANTOM</span></div>
+  </div>
+  <div id="hud-fps" class="hidden">60 FPS</div>
+  <div id="kill-feed"></div>
+  <div id="kill-banner"></div>
+  <div id="crosshair">
+    <i class="ch-t"></i><i class="ch-b"></i><i class="ch-l"></i><i class="ch-r"></i>
+    <div id="hitmarker"></div>
+  </div>
+  <div id="hud-bottom-left">
+    <div class="hp-box"><span class="hp-lbl">HP</span><b id="hud-hp">100</b><div class="hp-bar"><i id="hud-hp-fill"></i></div></div>
+    <div class="stance-lbl" id="hud-stance">STAND</div>
+  </div>
+  <div id="hud-bottom-right">
+    <div class="weap-name" id="hud-wname">VX-47 SOVEREIGN</div>
+    <div class="ammo-row"><b id="hud-ammo">30</b><span>/</span><span id="hud-reserve">120</span></div>
+    <div class="weap-slots">
+      <span id="slot-1" class="wslot act">1 PRIMARY</span>
+      <span id="slot-2" class="wslot">2 SIDEARM</span>
+    </div>
+  </div>
+  <div id="lock-hint" class="hidden">Click to Aim &amp; Lock Mouse • ESC for Pause • F to Inspect</div>
+  <button class="hud-top-btn" id="btn-hud-pause" title="Pause / Menu">☰</button>
+  <button class="hud-top-btn fs" id="btn-hud-fs" title="Fullscreen">⛶</button>
+
+  <!-- IPAD / TOUCHSCREEN MULTITOUCH HUD -->
+  <div id="touch-hud" class="hidden">
+    <div id="touch-joy-zone"><div id="touch-joy-base"><div id="touch-joy-knob"></div></div></div>
+    <div id="touch-aim-zone"></div>
+    <div id="touch-btns">
+      <button class="tbtn fire" id="tb-fire">FIRE</button>
+      <button class="tbtn ads" id="tb-ads">ADS</button>
+      <button class="tbtn jump" id="tb-jump">JUMP</button>
+      <button class="tbtn crouch" id="tb-crouch">CROUCH</button>
+      <button class="tbtn reload" id="tb-reload">RELOAD</button>
+      <button class="tbtn sprint" id="tb-sprint">SPRINT</button>
+      <button class="tbtn swap" id="tb-swap">SWAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCOREBOARD (Hold Tab) -->
+<div id="scr-score" class="overlay">
+  <div class="score-card">
+    <h2 id="sb-title">MATCH SCOREBOARD</h2>
+    <div id="sb-body"></div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="scr-pause" class="overlay">
+  <div class="modal-card">
+    <div class="brand-logo sm">MATCH PAUSED</div>
+    <div class="col-gap">
+      <button class="vbtn primary" id="btn-resume">RESUME MATCH</button>
+      <button class="vbtn" id="btn-pause-fs">TOGGLE FULLSCREEN</button>
+      <button class="vbtn" id="btn-pause-settings">SETTINGS</button>
+      <button class="vbtn danger" id="btn-leave">LEAVE TO MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- MATCH END SUMMARY -->
+<div id="scr-match-end" class="overlay">
+  <div class="modal-card wide">
+    <div id="me-result" class="brand-logo sm">VICTORY</div>
+    <div id="me-stats" class="me-grid"></div>
+    <div id="me-rewards" class="me-rewards"></div>
+    <div class="row-gap">
+      <button class="vbtn primary" id="btn-me-again">PLAY AGAIN</button>
+      <button class="vbtn" id="btn-me-menu">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- Three.js WebGL Engine (lightweight CDN, Google Sites compatible) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/player.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
